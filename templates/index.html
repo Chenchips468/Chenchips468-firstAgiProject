@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Hub</title>
+    <meta name="description" content="Track, filter, and share the latest Google Cloud BigQuery release notes and updates in real-time.">
+    <!-- Google Fonts: Plus Jakarta Sans for premium modern look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="glow-bg"></div>
+    
+    <div class="container">
+        <!-- Dashboard Header -->
+        <header class="app-header">
+            <div class="header-logo-area">
+                <div class="bq-logo-glow">
+                    <svg class="bq-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="currentColor" />
+                        <path d="M2 17L12 22L22 17M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div class="header-titles">
+                    <h1>BigQuery Release Hub <span class="gcp-badge">GCP</span></h1>
+                    <p>Track, search, and share the latest Google Cloud BigQuery release notes.</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <!-- Theme Switcher -->
+                <button id="theme-toggle" class="btn-icon" aria-label="Toggle Light/Dark Theme">
+                    <svg id="sun-icon" class="theme-icon hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg id="moon-icon" class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+                
+                <!-- Refresh Button with spinner -->
+                <button id="refresh-btn" class="btn btn-primary">
+                    <svg id="spinner" class="btn-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
+                        <path d="M12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.188L4 16.5" stroke-linecap="round"></path>
+                    </svg>
+                    <span class="btn-text">Refresh Feed</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Live Metrics Section -->
+        <section class="metrics-grid">
+            <div class="metric-card">
+                <span class="metric-label">Total Updates</span>
+                <span class="metric-value" id="count-all">-</span>
+            </div>
+            <div class="metric-card metric-feature">
+                <span class="metric-label">Features</span>
+                <span class="metric-value" id="count-features">-</span>
+            </div>
+            <div class="metric-card metric-announcement">
+                <span class="metric-label">Announcements</span>
+                <span class="metric-value" id="count-announcements">-</span>
+            </div>
+            <div class="metric-card metric-fixes">
+                <span class="metric-label">Fixes & Changes</span>
+                <span class="metric-value" id="count-fixes">-</span>
+            </div>
+        </section>
+
+        <!-- Controls Area (Filters & Search) -->
+        <section class="controls-card">
+            <div class="search-wrapper">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="search-input" placeholder="Search update keyword, date, or feature detail..." autocomplete="off">
+                <button id="search-clear-btn" class="search-clear hide" aria-label="Clear search">&times;</button>
+            </div>
+            
+            <div class="filters-container">
+                <span class="filter-title">Filter Category:</span>
+                <div class="filter-chips" id="filter-chips">
+                    <button class="chip active" data-filter="all">All</button>
+                    <button class="chip" data-filter="feature">Features</button>
+                    <button class="chip" data-filter="announcement">Announcements</button>
+                    <button class="chip" data-filter="changed">Changes</button>
+                    <button class="chip" data-filter="fixed">Fixes</button>
+                    <button class="chip" data-filter="deprecated">Deprecated</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Updates Timeline Grid -->
+        <main class="timeline-container">
+            <!-- Loading Skeleton Grid -->
+            <div id="notes-skeleton" class="notes-grid">
+                <!-- 6 skeleton cards -->
+                <div class="note-card skeleton">
+                    <div class="skeleton-header">
+                        <div class="skeleton-badge"></div>
+                        <div class="skeleton-date"></div>
+                    </div>
+                    <div class="skeleton-body">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line short"></div>
+                    </div>
+                    <div class="skeleton-footer"></div>
+                </div>
+                <div class="note-card skeleton">
+                    <div class="skeleton-header">
+                        <div class="skeleton-badge"></div>
+                        <div class="skeleton-date"></div>
+                    </div>
+                    <div class="skeleton-body">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line short"></div>
+                    </div>
+                    <div class="skeleton-footer"></div>
+                </div>
+                <div class="note-card skeleton">
+                    <div class="skeleton-header">
+                        <div class="skeleton-badge"></div>
+                        <div class="skeleton-date"></div>
+                    </div>
+                    <div class="skeleton-body">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line short"></div>
+                    </div>
+                    <div class="skeleton-footer"></div>
+                </div>
+                <div class="note-card skeleton">
+                    <div class="skeleton-header">
+                        <div class="skeleton-badge"></div>
+                        <div class="skeleton-date"></div>
+                    </div>
+                    <div class="skeleton-body">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line short"></div>
+                    </div>
+                    <div class="skeleton-footer"></div>
+                </div>
+                <div class="note-card skeleton">
+                    <div class="skeleton-header">
+                        <div class="skeleton-badge"></div>
+                        <div class="skeleton-date"></div>
+                    </div>
+                    <div class="skeleton-body">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line short"></div>
+                    </div>
+                    <div class="skeleton-footer"></div>
+                </div>
+                <div class="note-card skeleton">
+                    <div class="skeleton-header">
+                        <div class="skeleton-badge"></div>
+                        <div class="skeleton-date"></div>
+                    </div>
+                    <div class="skeleton-body">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line short"></div>
+                    </div>
+                    <div class="skeleton-footer"></div>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="notes-empty" class="empty-state hide">
+                <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
+                    <polyline points="13 2 13 9 20 9"></polyline>
+                </svg>
+                <h3>No Release Notes Found</h3>
+                <p>Try refining your search keyword or switching your category filter.</p>
+                <button id="reset-filters-btn" class="btn btn-outline">Reset Search & Filters</button>
+            </div>
+
+            <!-- Rendered Notes Grid -->
+            <div id="notes-grid" class="notes-grid hide">
+                <!-- Dynamically populated via JS -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Twitter/X Composer Modal Overlay -->
+    <div id="tweet-modal" class="modal-backdrop hide">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Share on X / Twitter</h2>
+                <button id="close-modal-btn" class="btn-close" aria-label="Close modal">&times;</button>
+            </div>
+            
+            <div class="modal-body">
+                <label for="tweet-text" class="input-label">Compose your tweet:</label>
+                <div class="textarea-wrapper">
+                    <textarea id="tweet-text" rows="5" maxlength="280"></textarea>
+                    <div class="textarea-footer">
+                        <span id="char-count" class="char-counter">0 / 280</span>
+                    </div>
+                </div>
+                
+                <div class="hashtag-helper">
+                    <span class="helper-label">Add Tags:</span>
+                    <div class="hashtag-chips">
+                        <button class="tag-chip" data-tag="#GCP">#GCP</button>
+                        <button class="tag-chip" data-tag="#BigQuery">#BigQuery</button>
+                        <button class="tag-chip" data-tag="#GoogleCloud">#GoogleCloud</button>
+                        <button class="tag-chip" data-tag="#CloudComputing">#CloudComputing</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button id="cancel-tweet-btn" class="btn btn-outline">Cancel</button>
+                <button id="confirm-tweet-btn" class="btn btn-x">
+                    <!-- Custom SVG X / Twitter Logo -->
+                    <svg class="x-logo-svg" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    Post to X
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script File -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
